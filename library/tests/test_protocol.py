@@ -208,3 +208,17 @@ async def test_a_strip_that_hangs_up_is_noticed():
     async with Strip(ADDRESS, fake.dial, fake.find, on_lost=lambda: lost.append(1)):
         fake.cut()
         assert lost == [1]
+
+
+async def test_a_connection_that_stays_silent_is_made_again(monkeypatch):
+    monkeypatch.setattr("lepro_bluetooth.client.ANSWER", 0.05)
+    fake = FakeStrip()
+
+    async def dial(found, on_lost):
+        fake.silent = not fake.links
+        return await fake.dial(found, on_lost)
+
+    async with Strip(ADDRESS, dial, fake.find) as strip:
+        await strip.power(False)
+        assert fake.points["d1"] == 0
+        assert [link.is_connected for link in fake.links] == [False, True]

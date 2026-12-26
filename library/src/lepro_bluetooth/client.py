@@ -180,7 +180,7 @@ class Strip:
         async with self._lock:
             await self._connect()
 
-    async def _connect(self) -> None:
+    async def _connect(self, again: bool = False) -> None:
         if self.connected:
             return
         await self._drop()
@@ -210,6 +210,9 @@ class Strip:
             if isinstance(error, Unreachable):
                 raise
             log.info("%s", self._why(error))
+            if linked and not again:
+                # An S1-5 now and then accepts a connection and answers nothing on it. The next one works.
+                return await self._connect(again=True)
             raise Unreachable(self._advice(linked, answered)) from error
         except BaseException:
             await self._drop()
