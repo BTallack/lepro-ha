@@ -29,7 +29,13 @@ It never changes the firmware, the Wi-Fi, the pairing or the stored length of a 
 
 ## Install
 
-**With HACS**
+**Home Assistant 2026.11 or newer**
+
+[![Open lepro-ha in the Marketplace of Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=alexistb2904&repository=lepro-ha&category=integration)
+
+Press the button, install **Lepro Bluetooth**, then restart Home Assistant.
+
+**Older versions, with HACS**
 
 1. In HACS, open the menu at the top right and choose **Custom repositories**.
 2. Add `https://github.com/alexistb2904/lepro-ha` with the type **Integration**.
