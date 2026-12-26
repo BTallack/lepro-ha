@@ -18,8 +18,11 @@ from .protocol import Color
 log = logging.getLogger(__name__)
 
 ANSWER = 3.0
+# On a weak signal an answer can take seconds, and the order still arrives. Connecting again would take longer.
+LATE = 8.0
 WAITING = 4
 SEGMENTS = 25
+SMALLEST = 20
 BROKEN = (BleakError, OSError, EOFError, asyncio.TimeoutError)
 # Listening without asking every device around for its name, which would disturb a headset. Linux needs a filter for that.
 QUIET = {"scanning_mode": "passive"} if sys.platform == "win32" else {}
@@ -154,6 +157,7 @@ class Strip:
         self.count = SEGMENTS
         self.raw: dict = {}
         self.fix: correct.Fix | None = correct.Correction(correct.S1_5)
+        # shortcut: kept in memory, so after a restart dim whites read back slightly blue. Save it if that ever shows.
         self._tuned: dict = {}
         self._dial, self._find = dial, find
         self.on_report, self.on_lost = on_report, on_lost
@@ -161,13 +165,26 @@ class Strip:
         self._session: protocol.Session | None = None
         self._answers: asyncio.Queue = asyncio.Queue()
         self._lock = asyncio.Lock()
-        self._size = 128
+        self._command = None
+        self._room = 0
         self._unanswered = 0
         self._heard = 0.0
 
     @property
     def connected(self) -> bool:
         return bool(self._link and self._link.is_connected)
+
+    @property
+    def _size(self) -> int:
+        return max(SMALLEST, self._room, self._command.max_write_without_response_size) - protocol.HEADER
+
+    async def _measure(self, link) -> None:
+        # On Linux, bleak can keep the size from before the negotiation, which cuts a scene into 50 packets. This is the way its documentation gives.
+        backend, self._room = getattr(link, "_backend", None), 0
+        if self._command.max_write_without_response_size <= SMALLEST and hasattr(backend, "_acquire_mtu"):
+            with contextlib.suppress(*BROKEN):
+                await backend._acquire_mtu()
+                self._room = backend.mtu_size - 3
 
     async def __aenter__(self) -> Strip:
         await self.connect()
@@ -197,10 +214,10 @@ class Strip:
             self._answers, self._unanswered = asyncio.Queue(), 0
             session = self._session = protocol.Session(found.mac or found.address, secrets.randbits(32), int(time.time()))
             await link.start_notify(protocol.NOTIFY, lambda _, data: self._received(session, bytes(data)))
-            command = link.services.get_characteristic(protocol.WRITE)
-            if not command:
+            self._command = link.services.get_characteristic(protocol.WRITE)
+            if not self._command:
                 raise Unreachable("This device has none of the Bluetooth services of a Lepro light.")
-            self._size = max(20, command.max_write_without_response_size) - protocol.HEADER
+            await self._measure(link)
             self.info = session.info(await self._ask(session.hello(self._size), protocol.HELLO_ANSWER))
             answered = True
             state = await self._read()
@@ -267,7 +284,7 @@ class Strip:
             for packet in packets:
                 await self._link.write_gatt_char(protocol.WRITE, packet, response=False)
 
-    async def _ask(self, packets: list[bytes], answer: int) -> bytes:
+    async def _ask(self, packets: list[bytes], answer: int, patience: float | None = None) -> bytes:
         # The answers to the pictures sent before would pass for the answer to this one.
         with contextlib.suppress(asyncio.TimeoutError):
             async with asyncio.timeout(1):
@@ -276,7 +293,7 @@ class Strip:
         self._unanswered = 0
         self._forget()
         await self._send(packets)
-        async with asyncio.timeout(ANSWER):
+        async with asyncio.timeout(patience or ANSWER):
             while True:
                 opcode, payload = await self._answers.get()
                 if opcode == answer:
@@ -300,7 +317,7 @@ class Strip:
 
     async def write(self, values: dict) -> None:
         async def call() -> None:
-            answer = await self._ask(self._session.set(values, self._size), protocol.SET_ANSWER)
+            answer = await self._ask(self._session.set(values, self._size), protocol.SET_ANSWER, LATE)
             # The layout of this answer is not confirmed, so it only goes to the log.
             if code := self._session.code(answer):
                 log.info("The strip answered %s to %s", code, ", ".join(values))

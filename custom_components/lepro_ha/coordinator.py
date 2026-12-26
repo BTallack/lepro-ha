@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
 
@@ -9,14 +11,19 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util.color import color_temperature_to_rgb
 from lepro_bluetooth import Found, State, Strip, Unreachable, recognize
+from lepro_bluetooth.protocol import BLACK, Color
 
-from .const import CONNECTED
+from .const import CONNECTED, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 # Also keeps the link open, which the strip needs, and notices what its own button changed.
 LOOK_AGAIN = timedelta(seconds=30)
+# Orders for several segments come one by one. This is how long the first one waits for the others.
+TOGETHER = 0.02
 
 type LeproConfigEntry = ConfigEntry[LeproCoordinator]
 
@@ -48,6 +55,10 @@ class LeproCoordinator(DataUpdateCoordinator[State]):
         address = entry.data[CONF_ADDRESS]
         self.strip = hass.data.get(CONNECTED, {}).pop(address, None) or make_strip(hass, address)
         self.strip.on_report, self.strip.on_lost = self._reported, self._lost
+        self._turn = asyncio.Lock()
+        self._waiting: dict[int, frozenset[str]] = {}
+        self._tickets = 0
+        self._paint: dict[int, Color] = {}
 
     async def _async_update_data(self) -> State:
         try:
@@ -64,3 +75,50 @@ class LeproCoordinator(DataUpdateCoordinator[State]):
     def _lost(self) -> None:
         self.async_set_update_error(UpdateFailed("The strip hung up"))
         self.hass.async_create_task(self.async_request_refresh())
+
+    async def order(self, changes: frozenset[str], work: Callable[[], Awaitable[None]]) -> None:
+        """Runs one order at a time. One that a newer order replaces is dropped, so a slider never builds up a queue."""
+        self._tickets += 1
+        ticket = self._tickets
+        self._waiting[ticket] = changes
+        try:
+            async with self._turn:
+                if any(other > ticket and newer >= changes for other, newer in self._waiting.items()):
+                    return
+                try:
+                    await work()
+                except Unreachable as error:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="unreachable", translation_placeholders={"reason": str(error)}
+                    ) from error
+                self.async_set_updated_data(self.strip.shown)
+        finally:
+            del self._waiting[ticket]
+
+    @property
+    def segments(self) -> list[Color]:
+        """What each segment shows, once the brightness of the whole strip is left out."""
+        state = self.data
+        if not state.on:
+            return [BLACK] * self.strip.count
+        if state.kelvin:
+            return [tuple(round(part) for part in color_temperature_to_rgb(state.kelvin))] * self.strip.count
+        return state.colors or [BLACK] * self.strip.count
+
+    async def paint(self, segment: int, color: Color) -> None:
+        self._paint[segment] = color
+
+        async def work() -> None:
+            await asyncio.sleep(TOGETHER)
+            paint, self._paint = self._paint, {}
+            now = self.segments
+            colors = [paint.get(i, color) for i, color in enumerate(now)]
+            if not paint or colors == now and self.data.effect in ("", "solid"):
+                return
+            if any(color != BLACK for color in colors):
+                await self.strip.show(colors, self.data.level)
+            else:
+                # The look stays in the strip, for the next time it is switched on.
+                await self.strip.power(False)
+
+        await self.order(frozenset({f"segment {segment}"}), work)

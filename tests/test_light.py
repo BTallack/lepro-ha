@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -75,8 +76,8 @@ async def test_a_native_scene_brings_the_look_back(hass, strips):
     await add(hass)
     await call(hass, "turn_on", hs_color=[240, 100], brightness=128, effect="breathe")
     before = strips[ADDRESS].points["d50"], strips[ADDRESS].points["d52"]
-    await hass.async_block_till_done()
     assert await async_setup_component(hass, "scene", {})
+    await hass.async_block_till_done()
     await hass.services.async_call("scene", "create", {"scene_id": "kept", "snapshot_entities": [LIGHT]}, blocking=True)
     await call(hass, "turn_on", color_temp_kelvin=2700)
     await hass.services.async_call("scene", "turn_on", {"entity_id": "scene.kept"}, blocking=True)
@@ -137,3 +138,47 @@ async def test_diagnostics_hold_no_address(hass):
     found = await async_get_config_entry_diagnostics(hass, await add(hass))
     assert (found["product_id"], found["support"], found["leds"]) == (45, "tested", 25)
     assert ADDRESS not in str(found) and "EEFF" not in str(found)
+
+
+async def test_segments(hass, strips):
+    await add(hass)
+    strip, segment = strips[ADDRESS], "light.lepro_ff_segment_{:02}".format
+    await call(hass, "turn_on", hs_color=[240, 100], brightness_pct=50)
+    assert hass.states.get(segment(25)).attributes["hs_color"] == (240, 100)
+    state = await call(hass, "turn_on", entity=segment(3), hs_color=[0, 100], brightness=128)
+    assert strip.colors == [BLUE] * 2 + [(128, 0, 0)] + [BLUE] * 22 and strip.points["d52"] == 502
+    assert (state.attributes["brightness"], state.attributes["hs_color"]) == (128, (0, 100))
+    await call(hass, "turn_on", brightness_pct=20)
+    assert strip.colors[2] == (128, 0, 0) and strip.points["d52"] == 200
+    assert (await call(hass, "turn_off", entity=segment(3))).state == STATE_OFF and strip.colors[2] == (0, 0, 0)
+    await call(hass, "turn_on", entity=segment(3))
+    assert strip.colors[2] == (128, 0, 0)
+    look = strip.points["d50"]
+    await call(hass, "turn_off")
+    assert hass.states.get(segment(1)).state == STATE_OFF
+    await call(hass, "turn_on")
+    assert strip.points["d50"] == look and hass.states.get(segment(1)).state == STATE_ON
+    await call(hass, "turn_off")
+    await call(hass, "turn_on", entity=segment(1), hs_color=[120, 100])
+    assert strip.points["d1"] == 1 and strip.colors == [GREEN] + [(0, 0, 0)] * 24
+
+
+async def test_many_segments_leave_together(hass, strips):
+    await add(hass)
+    strip, every = strips[ADDRESS], [f"light.lepro_ff_segment_{i:02}" for i in range(1, 26)]
+    strip.got.clear()
+    await hass.services.async_call("light", "turn_on", {"entity_id": every, "hs_color": [120, 100]}, blocking=True)
+    assert strip.colors == [GREEN] * 25 and len(strip.got) == 1
+    look = strip.points["d50"]
+    await hass.services.async_call("light", "turn_off", {"entity_id": every}, blocking=True)
+    assert strip.points["d1"] == 0 and strip.points["d50"] == look and len(strip.got) == 2
+
+
+async def test_a_slider_builds_no_queue(hass, strips):
+    await add(hass)
+    strip = strips[ADDRESS]
+    await call(hass, "turn_on", hs_color=[240, 100])
+    strip.got.clear()
+    strip.delay = 0.05
+    await asyncio.gather(*(call(hass, "turn_on", brightness=level) for level in range(100, 130)))
+    assert len(strip.got) == 2 and hass.states.get(LIGHT).attributes["brightness"] == 129

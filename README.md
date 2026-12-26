@@ -8,7 +8,8 @@ A Home Assistant integration that controls Lepro LED strips directly over Blueto
 ## What it does
 
 - Finds the lights around your Bluetooth adapters and [ESPHome Bluetooth proxies](https://esphome.io/components/bluetooth_proxy/), and offers to add them.
-- One light entity per strip: power, brightness, color, color temperature and 12 effects.
+- One light entity for the whole strip: power, brightness, color, color temperature and 12 effects.
+- One light entity per segment, 25 on an S1-5, to give each its own color and brightness.
 - Two actions for what a light entity can't express: several colors along the strip, and scenes in the format of Lepro.
 - Several strips at once, each with its own connection.
 - Comes back by itself when a strip was out of reach or unplugged.
@@ -42,6 +43,15 @@ A strip accepts a single Bluetooth connection and stops announcing itself while 
 - While the app holds the strip, Home Assistant can't see it and shows it as unavailable.
 - Each strip takes one connection slot of the adapter or proxy that reaches it. An ESPHome proxy has three by default.
 - Home Assistant asks the strip for its state every 30 seconds. A change made with the button of the strip can take that long to show.
+
+## Segments
+
+Each segment is a light with its own color and brightness, named `light.…_segment_01` and up. Use them in scenes, scripts and automations like any other light.
+
+- The light of the whole strip stays on top: its brightness dims every segment together, its switch turns everything off and brings the segments back as they were, and choosing a color on it paints them all.
+- Changing a segment stops the effect that was running. Start an effect afterwards to move your own colors.
+- Turning on a segment while the strip is off lights only that one.
+- They are listed under **Configuration** on the page of the device. That keeps "turn on the bedroom" from reaching the strip and its 25 segments at once.
 
 ## Colors, effects and scenes
 
@@ -106,6 +116,8 @@ Not tried on real hardware: ESPHome proxies, several strips at once, and a strip
 **The strip is not found, or is unavailable.** It has no power, it is too far away, or something else is connected to it. Close the Lepro app, turn off the Bluetooth of the phone for a moment, and bring an adapter or a proxy closer.
 
 **It is found but the connection fails.** The signal is often too weak: aim for better than -75 dBm. If the strip is heard but every connection times out, the Bluetooth adapter itself may be stuck. It happened once during the tests on Linux, and turning the adapter off and on fixed it: `bluetoothctl power off`, then `bluetoothctl power on`.
+
+**Orders are slow, or arrive late.** An order takes about 0.15 second with a good link. Delays of a second or more come from the radio. Bring an adapter or an ESPHome proxy closer. If Home Assistant runs on a machine whose Wi-Fi and Bluetooth share one card, such as an Intel AX210, turn its Wi-Fi off if it uses a cable, or use a USB Bluetooth adapter on an extension cord.
 
 **More details.** Turn on **Enable debug logging** in the menu of the integration.
 

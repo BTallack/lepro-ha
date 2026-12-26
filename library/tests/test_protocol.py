@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -222,3 +223,22 @@ async def test_a_connection_that_stays_silent_is_made_again(monkeypatch):
         await strip.power(False)
         assert fake.points["d1"] == 0
         assert [link.is_connected for link in fake.links] == [False, True]
+
+
+async def test_the_real_packet_size_is_asked_for_when_bleak_has_an_old_one():
+    fake = FakeStrip()
+
+    class Backend:
+        mtu_size = 23
+
+        async def _acquire_mtu(self):
+            self.mtu_size = 512
+
+    async def dial(found, on_lost):
+        link = await fake.dial(found, on_lost)
+        link.services = SimpleNamespace(get_characteristic=lambda _: SimpleNamespace(max_write_without_response_size=20))
+        link._backend = Backend()
+        return link
+
+    async with Strip(ADDRESS, dial, fake.find) as strip:
+        assert strip._size == 499

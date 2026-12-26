@@ -50,6 +50,9 @@
             }
           }
         }
+      },
+      "segment": {
+        "name": "Segment {number}"
       }
     }
   },
