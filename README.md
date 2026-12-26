@@ -92,9 +92,9 @@ The colors are spread evenly. Give as many as there are LEDs to set each one. `l
 
 Home Assistant says so before it adds a model that nobody has tested. The functions offered also depend on what the strip answers. If you try another model, please [open an issue](https://github.com/alexistb2904/lepro-ha/issues) with the diagnostics file of the device (**Download diagnostics**). It holds no Bluetooth address.
 
-Tried so far with Home Assistant 2026.12 and a real S1-5, on a local adapter: automatic discovery, and the connection made when adding the strip. The next connection, opened right after closing the first, got no answer, and the strip then refused every connection. The cause is not known.
+Tried with Home Assistant 2026.12 and a real S1-5, on a local adapter, reading the strip back after each order: automatic discovery, power, brightness, colors, color temperature, every effect, both actions, coming back after a cut link (about 2 seconds) and reloading the entry.
 
-Not tried on a real strip yet: orders sent from Home Assistant, coming back after a loss, ESPHome proxies, and several strips at once. The automated tests cover orders, the return and several strips with a simulated strip. The library's protocol code comes from lepro-wled, where whites, colors and all the effects were checked on an S1-5.
+Not tried on real hardware: ESPHome proxies, several strips at once, and a strip that loses its power. The automated tests cover several strips with simulated ones.
 
 ## Limits
 
@@ -105,7 +105,7 @@ Not tried on a real strip yet: orders sent from Home Assistant, coming back afte
 
 **The strip is not found, or is unavailable.** It has no power, it is too far away, or something else is connected to it. Close the Lepro app, turn off the Bluetooth of the phone for a moment, and bring an adapter or a proxy closer.
 
-**It is found but the connection fails.** The signal is often too weak: aim for better than -75 dBm. If the strip is heard but refuses every connection, unplugging it for ten seconds may help.
+**It is found but the connection fails.** The signal is often too weak: aim for better than -75 dBm. If the strip is heard but every connection times out, the Bluetooth adapter itself may be stuck. It happened once during the tests on Linux, and turning the adapter off and on fixed it: `bluetoothctl power off`, then `bluetoothctl power on`.
 
 **More details.** Turn on **Enable debug logging** in the menu of the integration.
 
