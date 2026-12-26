@@ -1,0 +1,21 @@
+{
+  "domain": "lepro_ha",
+  "name": "Lepro Bluetooth",
+  "bluetooth": [
+    {
+      "connectable": true,
+      "manufacturer_id": 20556,
+      "service_uuid": "0000a501-0000-1000-8000-00805f9b34fb"
+    }
+  ],
+  "codeowners": ["@alexistb2904"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/alexistb2904/lepro-ha",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/alexistb2904/lepro-ha/issues",
+  "loggers": ["lepro_bluetooth"],
+  "requirements": ["lepro-bluetooth==0.1.0"],
+  "version": "0.1.0"
+}

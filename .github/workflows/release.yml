@@ -1,0 +1,28 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  publish:
+    needs: [test, validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the version number
+        run: test "$(jq -r .version custom_components/lepro_ha/manifest.json)" = "${GITHUB_REF_NAME#v}"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "lepro-ha ${GITHUB_REF_NAME#v}" --generate-notes

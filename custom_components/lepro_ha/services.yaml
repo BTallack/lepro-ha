@@ -1,0 +1,50 @@
+show_colors:
+  target:
+    entity:
+      integration: lepro_ha
+      domain: light
+      supported_features:
+        - light.LightEntityFeature.EFFECT
+  fields:
+    colors:
+      required: true
+      example: "[[255, 0, 0], [0, 0, 255]]"
+      selector:
+        object:
+    effect:
+      default: "off"
+      selector:
+        select:
+          translation_key: effect
+          options: ["off", blink, breathe, wipe, move, gradient, circle, center, comet, twinkle, alternate, pulse, flow]
+    speed:
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+    reverse:
+      default: false
+      selector:
+        boolean:
+    brightness_pct: &brightness
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+
+play_scene:
+  target:
+    entity:
+      integration: lepro_ha
+      domain: light
+      supported_features:
+        - light.LightEntityFeature.EFFECT
+  fields:
+    scene:
+      required: true
+      example: "N01:P10001FF0000F2100010019U3V3000640000E1;"
+      selector:
+        text:
+    brightness_pct: *brightness

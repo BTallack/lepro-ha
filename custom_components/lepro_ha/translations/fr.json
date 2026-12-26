@@ -1,0 +1,125 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choisissez la lampe à ajouter.",
+        "data": {
+          "address": "Lampe"
+        },
+        "data_description": {
+          "address": "Une lampe déjà connectée à un téléphone ou à un autre programme n'apparaît pas."
+        }
+      },
+      "confirm": {
+        "description": "Ajouter {name} ? Fermez d'abord l'application Lepro : la lampe n'accepte qu'une connexion à la fois."
+      },
+      "untested": {
+        "description": "Ajouter {name} ? **Personne n'a encore testé ce modèle.** Il devrait utiliser le même protocole, mais certaines fonctions peuvent ne pas marcher. Fermez d'abord l'application Lepro : la lampe n'accepte qu'une connexion à la fois."
+      }
+    },
+    "error": {
+      "cannot_connect": "La connexion a échoué. Fermez l'application Lepro et tout autre programme qui utilise la lampe, rapprochez-la d'un adaptateur ou d'un proxy, puis réessayez."
+    },
+    "abort": {
+      "already_configured": "Cette lampe est déjà configurée.",
+      "already_in_progress": "Cette lampe est déjà en cours de configuration.",
+      "no_devices_found": "Aucune lampe Lepro détectée. Vérifiez son alimentation et sa distance, et fermez l'application Lepro.",
+      "not_supported": "Ce modèle Lepro ne peut pas être contrôlé en Bluetooth."
+    }
+  },
+  "entity": {
+    "light": {
+      "strip": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "off": "Fixe",
+              "blink": "Clignotement",
+              "breathe": "Respiration",
+              "wipe": "Balayage",
+              "move": "Défilement",
+              "gradient": "Fondu",
+              "circle": "Pas à pas",
+              "center": "Centre",
+              "comet": "Comète",
+              "twinkle": "Scintillement",
+              "alternate": "Alternance",
+              "pulse": "Pulsation",
+              "flow": "Flux"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "effect": {
+      "options": {
+        "off": "Fixe",
+        "blink": "Clignotement",
+        "breathe": "Respiration",
+        "wipe": "Balayage",
+        "move": "Défilement",
+        "gradient": "Fondu",
+        "circle": "Pas à pas",
+        "center": "Centre",
+        "comet": "Comète",
+        "twinkle": "Scintillement",
+        "alternate": "Alternance",
+        "pulse": "Pulsation",
+        "flow": "Flux"
+      }
+    }
+  },
+  "exceptions": {
+    "unreachable": {
+      "message": "La lampe n'a pas répondu : {reason}"
+    },
+    "bad_scene": {
+      "message": "Cette scène n'est pas valide : {reason}"
+    }
+  },
+  "services": {
+    "show_colors": {
+      "name": "Afficher des couleurs",
+      "description": "Répartit plusieurs couleurs le long du ruban, avec ou sans effet.",
+      "fields": {
+        "colors": {
+          "name": "Couleurs",
+          "description": "Liste de valeurs rouge, vert et bleu de 0 à 255."
+        },
+        "effect": {
+          "name": "Effet",
+          "description": "Façon dont les couleurs bougent."
+        },
+        "speed": {
+          "name": "Vitesse",
+          "description": "Vitesse de l'effet."
+        },
+        "reverse": {
+          "name": "Inverser",
+          "description": "Lance l'effet dans l'autre sens, pour ceux qui ont une direction."
+        },
+        "brightness_pct": {
+          "name": "Luminosité",
+          "description": "Luminosité de la lampe. Inchangée par défaut."
+        }
+      }
+    },
+    "play_scene": {
+      "name": "Jouer une scène Lepro",
+      "description": "Envoie une scène écrite au format du ruban.",
+      "fields": {
+        "scene": {
+          "name": "Scène",
+          "description": "Texte de la scène."
+        },
+        "brightness_pct": {
+          "name": "Luminosité",
+          "description": "Luminosité de la lampe. Inchangée par défaut."
+        }
+      }
+    }
+  }
+}

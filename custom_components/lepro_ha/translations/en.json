@@ -1,0 +1,125 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Pick the light to add.",
+        "data": {
+          "address": "Light"
+        },
+        "data_description": {
+          "address": "A light connected to a phone or to another program is not listed."
+        }
+      },
+      "confirm": {
+        "description": "Add {name}? Close the Lepro app first: the light accepts one connection at a time."
+      },
+      "untested": {
+        "description": "Add {name}? **Nobody has tested this model yet.** It should use the same protocol, but some functions may not work. Close the Lepro app first: the light accepts one connection at a time."
+      }
+    },
+    "error": {
+      "cannot_connect": "The connection failed. Close the Lepro app and any other program that uses the light, bring the light closer to an adapter or a proxy, then try again."
+    },
+    "abort": {
+      "already_configured": "This light is already set up.",
+      "already_in_progress": "This light is already being set up.",
+      "no_devices_found": "No Lepro light can be heard. Check its power and its distance, and close the Lepro app.",
+      "not_supported": "This Lepro model can't be controlled over Bluetooth."
+    }
+  },
+  "entity": {
+    "light": {
+      "strip": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "off": "Still",
+              "blink": "Blink",
+              "breathe": "Breathe",
+              "wipe": "Wipe",
+              "move": "Move",
+              "gradient": "Fade",
+              "circle": "Step",
+              "center": "Center",
+              "comet": "Comet",
+              "twinkle": "Twinkle",
+              "alternate": "Alternate",
+              "pulse": "Pulse",
+              "flow": "Flow"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "effect": {
+      "options": {
+        "off": "Still",
+        "blink": "Blink",
+        "breathe": "Breathe",
+        "wipe": "Wipe",
+        "move": "Move",
+        "gradient": "Fade",
+        "circle": "Step",
+        "center": "Center",
+        "comet": "Comet",
+        "twinkle": "Twinkle",
+        "alternate": "Alternate",
+        "pulse": "Pulse",
+        "flow": "Flow"
+      }
+    }
+  },
+  "exceptions": {
+    "unreachable": {
+      "message": "The light did not answer: {reason}"
+    },
+    "bad_scene": {
+      "message": "This scene is not valid: {reason}"
+    }
+  },
+  "services": {
+    "show_colors": {
+      "name": "Show colors",
+      "description": "Spreads several colors along the strip, with or without an effect.",
+      "fields": {
+        "colors": {
+          "name": "Colors",
+          "description": "List of red, green and blue values from 0 to 255."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "How the colors move."
+        },
+        "speed": {
+          "name": "Speed",
+          "description": "Speed of the effect."
+        },
+        "reverse": {
+          "name": "Reverse",
+          "description": "Runs the effect the other way, for those that have a direction."
+        },
+        "brightness_pct": {
+          "name": "Brightness",
+          "description": "Brightness of the light. Left as it is by default."
+        }
+      }
+    },
+    "play_scene": {
+      "name": "Play a Lepro scene",
+      "description": "Sends a scene written in the format of the strip.",
+      "fields": {
+        "scene": {
+          "name": "Scene",
+          "description": "Text of the scene."
+        },
+        "brightness_pct": {
+          "name": "Brightness",
+          "description": "Brightness of the light. Left as it is by default."
+        }
+      }
+    }
+  }
+}

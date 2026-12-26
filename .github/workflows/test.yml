@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Home Assistant announced in hacs.json, then the newest one the test package knows.
+        harness: ["==0.13.371", ""]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install "pytest-homeassistant-custom-component${{ matrix.harness }}"
+      - run: python tests/requirements.py > bluetooth.txt
+      - run: pip install -r bluetooth.txt -r requirements-test.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m pytest

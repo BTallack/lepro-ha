@@ -1,0 +1,130 @@
+# lepro-ha: Lepro LED strips in Home Assistant, over Bluetooth
+
+A Home Assistant integration that controls Lepro LED strips directly over Bluetooth Low Energy. No WLED bridge, no Lepro account, no cloud and no app in between.
+
+> [!IMPORTANT]
+> **Only one model was tested: a Lepro S1-5.** See [Supported models](#supported-models). This project is not made by Lepro and has no link with the company.
+
+## What it does
+
+- Finds the lights around your Bluetooth adapters and [ESPHome Bluetooth proxies](https://esphome.io/components/bluetooth_proxy/), and offers to add them.
+- One light entity per strip: power, brightness, color, color temperature and 12 effects.
+- Two actions for what a light entity can't express: several colors along the strip, and scenes in the format of Lepro.
+- Several strips at once, each with its own connection.
+- Comes back by itself when a strip was out of reach or unplugged.
+
+It never changes the firmware, the Wi-Fi, the pairing or the stored length of a strip. The [library](https://github.com/alexistb2904/lepro-bluetooth) it uses refuses to send those messages.
+
+## Before you start
+
+- Home Assistant 2026.10 or newer.
+- A Bluetooth adapter that Home Assistant can use, or an ESPHome proxy with `active: true`. A proxy that only listens, such as a Shelly, can find a strip but can't control it.
+- A strip already set up once in the Lepro app. A brand new one was never tried. Don't hold the button of the strip: that resets it.
+- **The Lepro app closed**, and any other program that uses the strip.
+
+## Install
+
+**With HACS**
+
+1. In HACS, open the menu at the top right and choose **Custom repositories**.
+2. Add `https://github.com/alexistb2904/lepro-ha` with the type **Integration**.
+3. Download **Lepro Bluetooth**, then restart Home Assistant.
+
+**By hand**: copy `custom_components/lepro_ha` into the `custom_components` folder of your configuration, then restart Home Assistant.
+
+Then go to **Settings**, **Devices & services**. The strip should be waiting there. If it isn't, press **Add integration** and choose **Lepro Bluetooth**.
+
+## One connection at a time
+
+A strip accepts a single Bluetooth connection and stops announcing itself while it has one. This integration keeps that connection open, so that orders are quick. As a result:
+
+- The Lepro app and lepro-wled can't use the strip while Home Assistant has it. To lend it, open the menu of the entry in **Devices & services** and choose **Disable**. Enable it again afterwards.
+- While the app holds the strip, Home Assistant can't see it and shows it as unavailable.
+- Each strip takes one connection slot of the adapter or proxy that reaches it. An ESPHome proxy has three by default.
+- Home Assistant asks the strip for its state every 30 seconds. A change made with the button of the strip can take that long to show.
+
+## Colors, effects and scenes
+
+Choosing a color stops the effect. To color an effect, pass both, or choose the color and then the effect. Effects that need several colors, such as Move or Fade, start a rainbow from the current color when there is only one.
+
+Home Assistant scenes and automations work as with any light:
+
+```yaml
+automation:
+  - alias: Strip at sunset
+    triggers:
+      - trigger: sun
+        event: sunset
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.lepro_s1_5_eeff
+        data:
+          color_temp_kelvin: 2700
+          brightness_pct: 40
+```
+
+A Home Assistant scene keeps one color, the brightness and the effect. For several colors, use this action, in a script for example:
+
+```yaml
+action: lepro_ha.show_colors
+target:
+  entity_id: light.lepro_s1_5_eeff
+data:
+  colors: [[255, 0, 0], [255, 120, 0], [0, 0, 255]]
+  effect: move
+  speed: 70
+  reverse: false
+  brightness_pct: 60
+```
+
+The colors are spread evenly. Give as many as there are LEDs to set each one. `lepro_ha.play_scene` takes the text of a Lepro scene, described in the [protocol notes](https://github.com/alexistb2904/lepro-bluetooth/blob/main/docs/PROTOCOL.md#scenes).
+
+## Supported models
+
+| Model | Product id | State |
+|---|---|---|
+| S1-5 | 45 | **Tested** on a real strip |
+| Other S1, S2, N1, SW1, OE1, PG1, E1, ZB1, WL1, STV1 | 42, 44, 46, 47, 50, 55, 63, 68 to 70, 72 to 75, 88, 96 to 112, 115 to 118 | May work: same protocol, never tried |
+| Lamps, bulbs and spots | other ids above 33 | Power and brightness only, never tried |
+| Models with an id of 33 or lower | 1 to 33 | Won't work: Wi-Fi only |
+| Plugs | 77 to 79, 82, 83, 86 | Won't work |
+
+Home Assistant says so before it adds a model that nobody has tested. The functions offered also depend on what the strip answers. If you try another model, please [open an issue](https://github.com/alexistb2904/lepro-ha/issues) with the diagnostics file of the device (**Download diagnostics**). It holds no Bluetooth address.
+
+Tried so far with Home Assistant 2026.12 and a real S1-5, on a local adapter: automatic discovery, and the connection made when adding the strip. The next connection, opened right after closing the first, got no answer, and the strip then refused every connection. The cause is not known.
+
+Not tried on a real strip yet: orders sent from Home Assistant, coming back after a loss, ESPHome proxies, and several strips at once. The automated tests cover orders, the return and several strips with a simulated strip. The library's protocol code comes from lepro-wled, where whites, colors and all the effects were checked on an S1-5.
+
+## Limits
+
+- Colors and effects can't go under 10 % of the brightness. Whites go down to 1 %.
+- Following a screen, music mode and calibrated color profiles are not here. [lepro-wled](https://github.com/alexistb2904/lepro-wled) has them.
+
+## Troubleshooting
+
+**The strip is not found, or is unavailable.** It has no power, it is too far away, or something else is connected to it. Close the Lepro app, turn off the Bluetooth of the phone for a moment, and bring an adapter or a proxy closer.
+
+**It is found but the connection fails.** The signal is often too weak: aim for better than -75 dBm. If the strip is heard but refuses every connection, unplugging it for ten seconds may help.
+
+**More details.** Turn on **Enable debug logging** in the menu of the integration.
+
+## Development
+
+```sh
+pip install pytest-homeassistant-custom-component
+python tests/requirements.py > bluetooth.txt
+pip install -r bluetooth.txt -r requirements-test.txt
+python -m pytest
+```
+
+The tests use the simulated strip of the library and need no Bluetooth.
+
+To release, in this order:
+
+1. Publish `lepro-bluetooth` on PyPI. Home Assistant installs it from there, at the exact version written in `manifest.json`.
+2. Give this repository a description, topics and issues on GitHub. HACS checks them.
+3. Put the new version in `manifest.json` and push a tag such as `v0.1.0`. The workflow runs the tests, hassfest and the HACS validation, then makes the GitHub release.
+4. To be listed in HACS by default, open a pull request on [hacs/default](https://www.hacs.xyz/docs/publish/include/).
+
+MIT license. Lepro is a trademark of its owner.

@@ -1,0 +1,7 @@
+{
+  "entity": { "light": { "strip": { "default": "mdi:led-strip-variant" } } },
+  "services": {
+    "show_colors": { "service": "mdi:palette" },
+    "play_scene": { "service": "mdi:script-text-play" }
+  }
+}
