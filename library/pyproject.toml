@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lepro-bluetooth"
+dynamic = ["version"]
+description = "Control Lepro LED strips over Bluetooth Low Energy, without the Lepro app or its servers"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "alexistb2904" }]
+requires-python = ">=3.11"
+keywords = ["lepro", "led", "ble", "bluetooth", "home-assistant"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "Programming Language :: Python :: 3",
+    "Topic :: Home Automation",
+    "Typing :: Typed",
+]
+dependencies = ["bleak>=1.0", "cryptography>=43"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]
+
+[project.urls]
+Homepage = "https://github.com/alexistb2904/lepro-ha/tree/main/library"
+Issues = "https://github.com/alexistb2904/lepro-ha/issues"
+
+[tool.hatch.version]
+path = "src/lepro_bluetooth/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lepro_bluetooth"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = ["ASYNC109", "ASYNC110"]

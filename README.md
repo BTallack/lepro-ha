@@ -13,7 +13,7 @@ A Home Assistant integration that controls Lepro LED strips directly over Blueto
 - Several strips at once, each with its own connection.
 - Comes back by itself when a strip was out of reach or unplugged.
 
-It never changes the firmware, the Wi-Fi, the pairing or the stored length of a strip. The [library](https://github.com/alexistb2904/lepro-bluetooth) it uses refuses to send those messages.
+It never changes the firmware, the Wi-Fi, the pairing or the stored length of a strip. The [library](library) it uses refuses to send those messages.
 
 ## Before you start
 
@@ -78,7 +78,7 @@ data:
   brightness_pct: 60
 ```
 
-The colors are spread evenly. Give as many as there are LEDs to set each one. `lepro_ha.play_scene` takes the text of a Lepro scene, described in the [protocol notes](https://github.com/alexistb2904/lepro-bluetooth/blob/main/docs/PROTOCOL.md#scenes).
+The colors are spread evenly. Give as many as there are LEDs to set each one. `lepro_ha.play_scene` takes the text of a Lepro scene, described in the [protocol notes](library/docs/PROTOCOL.md#scenes).
 
 ## Supported models
 
@@ -114,15 +114,16 @@ Not tried on a real strip yet: orders sent from Home Assistant, coming back afte
 ```sh
 pip install pytest-homeassistant-custom-component
 python tests/requirements.py > bluetooth.txt
-pip install -r bluetooth.txt -r requirements-test.txt
+pip install -r bluetooth.txt -r requirements-test.txt ./library
 python -m pytest
+(cd library && python -m pytest)
 ```
 
-The tests use the simulated strip of the library and need no Bluetooth.
+The tests use the simulated strip of the library and need no Bluetooth. The library lives in `library/` and has its own version, because other projects can use it from PyPI.
 
 To release, in this order:
 
-1. Publish `lepro-bluetooth` on PyPI. Home Assistant installs it from there, at the exact version written in `manifest.json`.
+1. Publish `lepro-bluetooth` on PyPI with a tag such as `library-v0.1.0`, as its [README](library/README.md#development) says. Home Assistant installs it from there, at the exact version written in `manifest.json`.
 2. Give this repository a description, topics and issues on GitHub. HACS checks them.
 3. Put the new version in `manifest.json` and push a tag such as `v0.1.0`. The workflow runs the tests, hassfest and the HACS validation, then makes the GitHub release.
 4. To be listed in HACS by default, open a pull request on [hacs/default](https://www.hacs.xyz/docs/publish/include/).

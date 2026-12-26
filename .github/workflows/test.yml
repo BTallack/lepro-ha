@@ -24,7 +24,27 @@ jobs:
           python-version: "3.14"
       - run: pip install "pytest-homeassistant-custom-component${{ matrix.harness }}"
       - run: python tests/requirements.py > bluetooth.txt
-      - run: pip install -r bluetooth.txt -r requirements-test.txt
+      - run: pip install -r bluetooth.txt -r requirements-test.txt ./library
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest
+
+  library:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: library
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
