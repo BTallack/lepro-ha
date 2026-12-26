@@ -280,9 +280,11 @@ class Strip:
             self._answers.get_nowait()
 
     async def _send(self, packets: list[bytes]) -> None:
+        # A strip takes both ways to write. A bulb may only take the one with a response.
+        response = "write-without-response" not in self._command.properties
         async with asyncio.timeout(ANSWER):
             for packet in packets:
-                await self._link.write_gatt_char(protocol.WRITE, packet, response=False)
+                await self._link.write_gatt_char(protocol.WRITE, packet, response=response)
 
     async def _ask(self, packets: list[bytes], answer: int, patience: float | None = None) -> bytes:
         # The answers to the pictures sent before would pass for the answer to this one.
@@ -300,7 +302,8 @@ class Strip:
                     return payload
 
     async def _read(self) -> dict:
-        self.raw = self._session.values(await self._ask(self._session.get(size=self._size), protocol.GET_ANSWER))
+        keys = protocol.BULB_KEYS if self.found.support == models.LIMITED else protocol.STATE_KEYS
+        self.raw = self._session.values(await self._ask(self._session.get(keys, self._size), protocol.GET_ANSWER))
         return self.raw
 
     async def _again(self, call):

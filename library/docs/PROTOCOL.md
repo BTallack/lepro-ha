@@ -30,6 +30,8 @@ Holding the button of the controller for 5 seconds resets the strip. This is onl
 
 Write to `1e2aa502-7292-4263-a8f1-be907f039a1f` without response, and listen to `1e2aa503-7292-4263-a8f1-be907f039a1f`. All of this section is confirmed.
 
+Bulbs are not confirmed. The notes of [Open Lepro Lights](https://github.com/deca1111/open-lepro-lights/blob/main/docs/PROTOCOL.md), made on a B1 (product id 53), describe the same packets, with writes that ask for a response and only the data points `d1` to `d5`. The library follows them.
+
 Header, big endian:
 
 | Offset | Size | Content |

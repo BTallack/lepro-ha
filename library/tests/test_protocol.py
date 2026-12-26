@@ -105,6 +105,7 @@ def test_an_advertisement_gives_the_address_and_the_model():
     assert recognize(Device, Adv(bytes.fromhex("a00101aabbccddeeff34350000"))).support == models.REFUSED
     assert recognize(Device, Adv(b"", ())) is None
     assert models.support(101) == models.EXPECTED and models.support(34) == models.LIMITED and models.support(77) == models.REFUSED
+    assert models.name_of(53) == "B1"
     assert recognize(Device, Adv(bytes.fromhex("a00201aabbccddeeff00000017"))).refusal.startswith("This Lepro model only works over Wi-Fi")
     assert found.owned and not recognize(Device, Adv(bytes.fromhex("200201aabbccddeeff0000002d"))).owned
 
@@ -236,7 +237,7 @@ async def test_the_real_packet_size_is_asked_for_when_bleak_has_an_old_one():
 
     async def dial(found, on_lost):
         link = await fake.dial(found, on_lost)
-        link.services = SimpleNamespace(get_characteristic=lambda _: SimpleNamespace(max_write_without_response_size=20))
+        link.services = SimpleNamespace(get_characteristic=lambda _: SimpleNamespace(max_write_without_response_size=20, properties=["write-without-response"]))
         link._backend = Backend()
         return link
 

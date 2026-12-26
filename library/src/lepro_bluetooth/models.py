@@ -18,7 +18,7 @@ OTHERS = {
     "O1 lamp": (59,),
     "TB1 or TB2 lamp": (57, 58, 87),
     "T1 ceiling lamp": (41, 64, 94),
-    "bulb or spot": (
+    "bulb": (
         34,
         35,
         36,
@@ -56,7 +56,7 @@ OTHERS = {
 }
 WIFI_ONLY = 33
 PLUGS = (77, 78, 79, 82, 83, 86)
-NAMES = {pid: name for table in (STRIPS, OTHERS) for name, pids in table.items() for pid in pids} | dict.fromkeys(PLUGS, "P1 plug") | {45: "S1-5"}
+NAMES = {pid: name for table in (STRIPS, OTHERS) for name, pids in table.items() for pid in pids} | dict.fromkeys(PLUGS, "P1 plug") | {45: "S1-5", 53: "B1"}
 
 
 def name_of(pid: int) -> str:

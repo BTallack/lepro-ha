@@ -5,7 +5,7 @@ import json
 import struct
 from types import SimpleNamespace
 
-from . import protocol
+from . import models, protocol
 from .client import Found
 from .protocol import Color
 
@@ -54,7 +54,10 @@ class FakeLink:
     def __init__(self, strip: FakeStrip, mac: str, on_lost) -> None:
         self.strip, self.mac, self.on_lost = strip, mac, on_lost
         self.is_connected = False
-        self.services = SimpleNamespace(get_characteristic=lambda _: SimpleNamespace(max_write_without_response_size=244))
+        self.pid = next(light.pid for light in LIGHTS if light.mac == mac)
+        self.bulb = models.support(self.pid) == models.LIMITED
+        write = SimpleNamespace(max_write_without_response_size=244, properties=["write"] if self.bulb else ["write-without-response", "write"])
+        self.services = SimpleNamespace(get_characteristic=lambda _: write)
         self.inbox = protocol.Assembler()
         self.session: protocol.Session | None = None
         self.seq = 0
@@ -77,6 +80,8 @@ class FakeLink:
     async def write_gatt_char(self, _, data: bytes, response: bool = False) -> None:
         if not self.is_connected:
             raise OSError("not connected")
+        if self.bulb and not response:
+            raise OSError("not supported")
         if (message := self.inbox.feed(bytes(data))) and not self.strip.silent:
             opcode, payload = self.answer(*message)
             asyncio.get_running_loop().call_later(self.strip.delay, self.say, opcode, payload)
@@ -97,11 +102,11 @@ class FakeLink:
             magic, _, number, now = struct.unpack("<4sIII", protocol.decrypt(payload, start + protocol.KEY[3:], protocol.HELLO_IV))
             assert magic == protocol.MAGIC
             self.session = protocol.Session(self.mac, number, now)
-            pid = next(light.pid for light in LIGHTS if light.mac == self.mac)
-            plain = bytes((2, 0, 0, 0)) + struct.pack("<I", pid) + bytes(0x41 - 8) + bytes((1, 1, 0, 9, 1, 0, 0))
+            plain = bytes((2, 0, 0, 0)) + struct.pack("<I", self.pid) + bytes(0x41 - 8) + bytes((1, 1, 0, 9, 1, 0, 0))
             return protocol.HELLO_ANSWER, protocol.encrypt(plain, self.session.key, protocol.IV)
         if opcode == protocol.GET:
             keys = json.loads(protocol.decrypt(payload, self.session.key, protocol.IV).rstrip(b"\0"))
+            assert not self.bulb or set(keys) <= set(protocol.BULB_KEYS)
             return protocol.GET_ANSWER, self.session.seal({key: self.strip.points[key] for key in keys if key in self.strip.points})
         assert opcode == protocol.SET
         values = self.session.values(payload)

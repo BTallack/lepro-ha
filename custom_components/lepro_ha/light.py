@@ -70,10 +70,11 @@ class LeproLight(CoordinatorEntity[LeproCoordinator], LightEntity):
             sw_version=strip.info.firmware or None,
             hw_version=strip.info.hardware or None,
         )
-        full = strip.found.support != LIMITED
-        modes = {mode for key, mode in (("d4", ColorMode.COLOR_TEMP), ("d5", ColorMode.HS)) if full and key in strip.raw}
+        modes = {mode for key, mode in (("d4", ColorMode.COLOR_TEMP), ("d5", ColorMode.HS)) if key in strip.raw}
         self._attr_supported_color_modes = modes or {ColorMode.BRIGHTNESS}
-        if full and "d50" in strip.raw:
+        if strip.found.support == LIMITED:
+            self._attr_translation_key = None
+        elif "d50" in strip.raw:
             self._attr_supported_features = LightEntityFeature.EFFECT
             self._attr_effect_list = [EFFECT_OFF, *(name for name in protocol.EFFECTS if name != STILL)]
         self._adopt()

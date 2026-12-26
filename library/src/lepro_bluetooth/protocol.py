@@ -32,6 +32,8 @@ SINGLE, FIRST, MIDDLE, LAST = 0x50, 0x51, 0x52, 0x53
 KINDS = {0x50: SINGLE, 0x54: SINGLE, 0x51: FIRST, 0xD1: FIRST, 0x52: MIDDLE, 0xD2: MIDDLE, 0x53: LAST}
 
 STATE_KEYS = ("d1", "d2", "d3", "d4", "d5", "d50", "d52", "d53")
+# A bulb has no segments and no scenes that anybody saw.
+BULB_KEYS = STATE_KEYS[:5]
 # Everything else is refused. The other opcodes unpair the strip, change its Wi-Fi or its firmware, d53 can start a
 # length detection that replaces the stored length, and the format of the other data points is not known.
 SENDABLE = (HELLO, GET, SET)

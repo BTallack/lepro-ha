@@ -84,11 +84,24 @@ async def test_a_native_scene_brings_the_look_back(hass, strips):
     assert (strips[ADDRESS].points["d50"], strips[ADDRESS].points["d52"]) == before
 
 
-async def test_a_lamp_only_gets_what_is_expected_to_work(hass):
+async def test_a_bulb_has_colors_and_whites_but_no_segments(hass, strips):
     await add(hass, LAMP)
-    state = hass.states.get("light.lepro_02")
-    assert state.attributes["supported_color_modes"] == ["brightness"] and "effect_list" not in state.attributes
-    assert (await call(hass, "turn_on", entity="light.lepro_02", brightness=128)).attributes["brightness"] == 128
+    bulb, points = "light.lepro_02", strips[LAMP].points
+    assert hass.states.async_entity_ids("light") == [bulb]
+    state = hass.states.get(bulb)
+    assert set(state.attributes["supported_color_modes"]) == {"color_temp", "hs"} and "effect_list" not in state.attributes
+    state = await call(hass, "turn_on", entity=bulb, hs_color=[240, 100], brightness=128)
+    assert points["d5"] == protocol.hsv(BLUE, 128 / 255) and (state.attributes["color_mode"], state.attributes["brightness"]) == ("hs", 128)
+    state = await call(hass, "turn_on", entity=bulb, color_temp_kelvin=4600)
+    assert (points["d2"], points["d3"], points["d4"]) == (protocol.WHITE, 502, 500) and state.attributes["color_mode"] == "color_temp"
+    assert (await call(hass, "turn_off", entity=bulb)).state == STATE_OFF and points["d1"] == 0
+
+
+async def test_a_white_bulb_gets_no_colors(hass, strips):
+    del strips[LAMP].points["d5"]
+    strips[LAMP].points["d2"] = protocol.WHITE
+    await add(hass, LAMP)
+    assert hass.states.get("light.lepro_02").attributes["supported_color_modes"] == ["color_temp"]
 
 
 async def test_several_lights_stay_apart(hass, strips):

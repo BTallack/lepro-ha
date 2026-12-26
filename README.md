@@ -14,6 +14,7 @@ A Home Assistant integration that controls Lepro LED strips directly over Blueto
 - Finds the lights around your Bluetooth adapters and [ESPHome Bluetooth proxies](https://esphome.io/components/bluetooth_proxy/), and offers to add them.
 - One light entity for the whole strip: power, brightness, color, color temperature and 12 effects.
 - One light entity per segment, 25 on an S1-5, to give each its own color and brightness.
+- Bulbs, spots and lamps get a single light with brightness, color and color temperature, as far as the model answers to them. **Nobody has tried one yet.**
 - Two actions for what a light entity can't express: several colors along the strip, and scenes in the format of Lepro.
 - Several strips at once, each with its own connection.
 - Comes back by itself when a strip was out of reach or unplugged.
@@ -25,6 +26,7 @@ It never changes the firmware, the Wi-Fi, the pairing or the stored length of a 
 - Home Assistant 2026.10 or newer.
 - A Bluetooth adapter that Home Assistant can use, or an ESPHome proxy with `active: true`. A proxy that only listens, such as a Shelly, can find a strip but can't control it.
 - A strip already set up once in the Lepro app. A brand new one was never tried. Don't hold the button of the strip: that resets it.
+- For a bulb that blinks blue, the same: set it up in the Lepro app first.
 - **The Lepro app closed**, and any other program that uses the strip.
 
 ## Install
@@ -106,7 +108,7 @@ The colors are spread evenly. Give as many as there are LEDs to set each one. `l
 |---|---|---|
 | S1-5 | 45 | **Tested** on a real strip |
 | Other S1, S2, N1, SW1, OE1, PG1, E1, ZB1, WL1, STV1 | 42, 44, 46, 47, 50, 55, 63, 68 to 70, 72 to 75, 88, 96 to 112, 115 to 118 | May work: same protocol, never tried |
-| Lamps, bulbs and spots | other ids above 33 | Power and brightness only, never tried |
+| Bulbs, spots and lamps, such as the B1 | 53 and other ids above 33 | May work: power, brightness, color and color temperature, never tried. No effects, no segments |
 | Models with an id of 33 or lower | 1 to 33 | Won't work: Wi-Fi only |
 | Plugs | 77 to 79, 82, 83, 86 | Won't work |
 
