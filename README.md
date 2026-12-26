@@ -17,6 +17,7 @@ A Home Assistant integration that controls Lepro LED strips directly over Blueto
 - Bulbs, spots and lamps get a single light with brightness, color and color temperature, as far as the model answers to them. **Nobody has tried one yet.**
 - Two actions for what a light entity can't express: several colors along the strip, and scenes in the format of Lepro.
 - Several strips at once, each with its own connection.
+- A switch to hand the strip over to your PC or the Lepro app, and take it back. It works in automations.
 - Comes back by itself when a strip was out of reach or unplugged.
 
 It never changes the firmware, the Wi-Fi, the pairing or the stored length of a strip. The [library](library) it uses refuses to send those messages.
@@ -49,12 +50,31 @@ Then go to **Settings**, **Devices & services**. The strip should be waiting the
 
 ## One connection at a time
 
-A strip accepts a single Bluetooth connection and stops announcing itself while it has one. This integration keeps that connection open, so that orders are quick. As a result:
+A strip accepts a single Bluetooth connection and stops announcing itself while it has one. This integration keeps that connection open, so that orders are quick. The Lepro app, lepro-wled or DashHub can't use the strip meanwhile. Two switches on the page of the device let you share it:
 
-- The Lepro app and lepro-wled can't use the strip while Home Assistant has it. To lend it, open the menu of the entry in **Devices & services** and choose **Disable**. Enable it again afterwards.
+- **Bluetooth connection**: turn it off to let go of the strip at once. Its lights become unavailable and Home Assistant stays away, even after a restart, until you turn it on again. If another device still has the strip at that moment, Home Assistant connects as soon as it is free.
+- **Automatic disconnection**, off by default: Home Assistant hangs up one minute after the last order and connects again for the next one, which then takes a few seconds. It also connects briefly every 5 minutes to read the state. While another device has the strip, orders from Home Assistant fail.
+
+Good to know:
+
 - While the app holds the strip, Home Assistant can't see it and shows it as unavailable.
 - Each strip takes one connection slot of the adapter or proxy that reaches it. An ESPHome proxy has three by default.
-- Home Assistant asks the strip for its state every 30 seconds. A change made with the button of the strip can take that long to show.
+- While it stays connected, Home Assistant asks the strip for its state every 30 seconds. A change made with the button of the strip can take that long to show.
+
+To lend the strip to a PC from an automation or a dashboard button, use the switch like any other. The name of yours is on the page of the device:
+
+```yaml
+automation:
+  - alias: Give the strip to the PC while it is on
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.my_pc
+        to: ["on", "off"]
+    actions:
+      - action: "switch.turn_{{ 'off' if trigger.to_state.state == 'on' else 'on' }}"
+        target:
+          entity_id: switch.lepro_s1_5_eeff_bluetooth_connection
+```
 
 ## Segments
 

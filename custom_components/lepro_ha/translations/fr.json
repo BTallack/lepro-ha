@@ -54,6 +54,14 @@
       "segment": {
         "name": "Segment {number}"
       }
+    },
+    "switch": {
+      "connection": {
+        "name": "Connexion Bluetooth"
+      },
+      "auto_disconnect": {
+        "name": "Déconnexion automatique"
+      }
     }
   },
   "selector": {
@@ -81,6 +89,9 @@
     },
     "bad_scene": {
       "message": "Cette scène n'est pas valide : {reason}"
+    },
+    "disconnected": {
+      "message": "Home Assistant est déconnecté de cette lampe. Activez d'abord sa connexion Bluetooth."
     }
   },
   "services": {

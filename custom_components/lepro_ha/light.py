@@ -37,11 +37,22 @@ SEVERAL_COLORS = {"move", "gradient", "circle", "center", "twinkle", "alternate"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LeproConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
-    coordinator = entry.runtime_data
-    light = LeproLight(coordinator)
-    async_add_entities([light])
-    if light.supported_features & LightEntityFeature.EFFECT:
-        async_add_entities(LeproSegment(coordinator, i, light.device_info) for i in range(coordinator.strip.count))
+    coordinator, added = entry.runtime_data, False
+
+    @callback
+    def add() -> None:
+        # What a strip can do is only known once it answered, which may come after a start without a connection.
+        nonlocal added
+        if added or coordinator.data is None:
+            return
+        added = True
+        light = LeproLight(coordinator)
+        async_add_entities([light])
+        if light.supported_features & LightEntityFeature.EFFECT:
+            async_add_entities(LeproSegment(coordinator, i, light.device_info) for i in range(coordinator.strip.count))
+
+    entry.async_on_unload(coordinator.async_add_listener(add))
+    add()
 
 
 def rainbow(color: Color) -> list[Color]:

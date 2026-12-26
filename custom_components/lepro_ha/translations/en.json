@@ -54,6 +54,14 @@
       "segment": {
         "name": "Segment {number}"
       }
+    },
+    "switch": {
+      "connection": {
+        "name": "Bluetooth connection"
+      },
+      "auto_disconnect": {
+        "name": "Automatic disconnection"
+      }
     }
   },
   "selector": {
@@ -81,6 +89,9 @@
     },
     "bad_scene": {
       "message": "This scene is not valid: {reason}"
+    },
+    "disconnected": {
+      "message": "Home Assistant is disconnected from this light. Turn on its Bluetooth connection first."
     }
   },
   "services": {

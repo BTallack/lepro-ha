@@ -10,18 +10,22 @@ from bleak_retry_connector import BleakClientWithServiceCache, establish_connect
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.color import color_temperature_to_rgb
 from lepro_bluetooth import Found, State, Strip, Unreachable, recognize
 from lepro_bluetooth.protocol import BLACK, Color
 
-from .const import CONNECTED, DOMAIN
+from .const import AUTO_DISCONNECT, CONNECTED, CONNECTION, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 # Also keeps the link open, which the strip needs, and notices what its own button changed.
 LOOK_AGAIN = timedelta(seconds=30)
+# With the automatic disconnection, every look needs a new connection.
+LOOK_SELDOM = timedelta(minutes=5)
+IDLE = 60
 # Orders for several segments come one by one. This is how long the first one waits for the others.
 TOGETHER = 0.02
 
@@ -59,10 +63,60 @@ class LeproCoordinator(DataUpdateCoordinator[State]):
         self._waiting: dict[int, frozenset[str]] = {}
         self._tickets = 0
         self._paint: dict[int, Color] = {}
+        self._leaving: CALLBACK_TYPE | None = None
+        self._pace()
+
+    @property
+    def linked(self) -> bool:
+        """Whether Home Assistant may connect to the strip at all."""
+        return self.config_entry.options.get(CONNECTION, True)
+
+    @property
+    def brief(self) -> bool:
+        """Whether it hangs up when nobody uses the strip."""
+        return self.config_entry.options.get(AUTO_DISCONNECT, False)
+
+    @property
+    def misses_it(self) -> bool:
+        return self.linked and not self.strip.connected and not (self.brief and self.last_update_success)
+
+    def _pace(self) -> None:
+        self.update_interval = (LOOK_SELDOM if self.brief else LOOK_AGAIN) if self.linked else None
+
+    async def choose(self, option: str, on: bool) -> None:
+        self.stay()
+        self.hass.config_entries.async_update_entry(self.config_entry, options={**self.config_entry.options, option: on})
+        self._pace()
+        if self.linked:
+            await self.async_refresh()
+        else:
+            await self._hang_up()
+            self.last_update_success = False
+            self.async_update_listeners()
+
+    @callback
+    def stay(self) -> None:
+        if self._leaving:
+            self._leaving()
+            self._leaving = None
+
+    async def _hang_up(self, _: Any = None) -> None:
+        self._leaving = None
+        async with self._turn:
+            # An order that came first set a new time to leave.
+            if not self._leaving:
+                await self.strip.close()
 
     async def _async_update_data(self) -> State:
+        if not self.linked:
+            raise UpdateFailed("Disconnected on purpose")
         try:
-            return await self.strip.state()
+            state = await self.strip.state()
+            if not self.linked or self.brief and not self._leaving and not self._waiting:
+                await self.strip.close()
+            if not self.linked:
+                raise UpdateFailed("Disconnected on purpose")
+            return state
         except Unreachable as error:
             reason = bluetooth.async_address_reachability_diagnostics(self.hass, self.strip.address, bluetooth.BluetoothReachabilityIntent.CONNECTION)
             raise UpdateFailed(f"{error} ({reason})") from error
@@ -73,6 +127,8 @@ class LeproCoordinator(DataUpdateCoordinator[State]):
 
     @callback
     def _lost(self) -> None:
+        if self.brief:
+            return
         self.async_set_update_error(UpdateFailed("The strip hung up"))
         self.hass.async_create_task(self.async_request_refresh())
 
@@ -85,12 +141,19 @@ class LeproCoordinator(DataUpdateCoordinator[State]):
             async with self._turn:
                 if any(other > ticket and newer >= changes for other, newer in self._waiting.items()):
                     return
+                if not self.linked:
+                    raise HomeAssistantError(translation_domain=DOMAIN, translation_key="disconnected")
+                self.stay()
                 try:
                     await work()
                 except Unreachable as error:
                     raise HomeAssistantError(
                         translation_domain=DOMAIN, translation_key="unreachable", translation_placeholders={"reason": str(error)}
                     ) from error
+                finally:
+                    if self.brief:
+                        self.stay()
+                        self._leaving = async_call_later(self.hass, IDLE, self._hang_up)
                 self.async_set_updated_data(self.strip.shown)
         finally:
             del self._waiting[ticket]
