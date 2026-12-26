@@ -1,5 +1,9 @@
 # lepro-ha: Lepro LED strips in Home Assistant, over Bluetooth
 
+[![Validate with HACS](https://img.shields.io/badge/HACS-validated-41BDF5)](https://hacs.xyz/)
+[![hassfest](https://img.shields.io/badge/hassfest-passing-brightgreen)](https://developers.home-assistant.io/docs/creating_integration_manifest/)
+[![MIT License](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
+
 A Home Assistant integration that controls Lepro LED strips directly over Bluetooth Low Energy. No WLED bridge, no Lepro account, no cloud and no app in between.
 
 > [!IMPORTANT]
