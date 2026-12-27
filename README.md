@@ -81,6 +81,7 @@ automation:
 Each segment is a light with its own color and brightness, named `light.…_segment_01` and up. Use them in scenes, scripts and automations like any other light.
 
 - The light of the whole strip stays on top: its brightness dims every segment together, its switch turns everything off and brings the segments back as they were, and choosing a color on it paints them all.
+- On the ZB1 string lights, each segment is a bulb and is named so: `light.…_bulb_01` and up.
 - Changing a segment stops the effect that was running. Start an effect afterwards to move your own colors.
 - Turning on a segment while the strip is off lights only that one.
 - They are listed under **Configuration** on the page of the device. That keeps "turn on the bedroom" from reaching the strip and its 25 segments at once.

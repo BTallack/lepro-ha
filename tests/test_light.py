@@ -121,6 +121,13 @@ async def test_a_single_white_has_no_temperature(hass, strips, monkeypatch):
     assert (points["d2"], points["d3"]) == (protocol.WHITE, 1000)
 
 
+async def test_the_segments_of_string_lights_are_bulbs(hass, monkeypatch):
+    monkeypatch.setitem(MODELS, SECOND, 55)
+    await add(hass, SECOND)
+    assert hass.states.get("light.lepro_01_bulb_01").name == "Lepro 01 Bulb 01"
+    assert hass.states.get("light.lepro_01_segment_01") is None
+
+
 async def test_several_lights_stay_apart(hass, strips):
     entries = [await add(hass), await add(hass, SECOND)]
     await call(hass, "turn_off", entity="light.lepro_01")

@@ -35,6 +35,8 @@ WHITE: Color = (255, 255, 255)
 EVERYTHING = frozenset({ATTR_BRIGHTNESS, ATTR_COLOR_TEMP_KELVIN, ATTR_HS_COLOR, ATTR_WHITE, ATTR_EFFECT, "look"})
 # These answer with a temperature (d4) like the others, but their white LEDs have a single one.
 ONE_WHITE = {"ZB1"}
+# On these, a segment is a bulb.
+STRINGS = {"ZB1"}
 # With a single color, these would look like a still strip.
 SEVERAL_COLORS = {"move", "gradient", "circle", "center", "twinkle", "alternate", "flow"}
 
@@ -166,6 +168,8 @@ class LeproSegment(CoordinatorEntity[LeproCoordinator], LightEntity):
     def __init__(self, coordinator: LeproCoordinator, segment: int, device: DeviceInfo) -> None:
         super().__init__(coordinator)
         self._segment, self._last = segment, WHITE
+        if coordinator.strip.found.model in STRINGS:
+            self._attr_translation_key = "bulb"
         self._attr_unique_id = f"{coordinator.config_entry.unique_id}_{segment + 1}"
         self._attr_translation_placeholders = {"number": f"{segment + 1:02}"}
         self._attr_device_info = device
