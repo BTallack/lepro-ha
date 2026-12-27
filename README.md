@@ -140,6 +140,7 @@ Not tried on real hardware: ESPHome proxies, several strips at once, and a strip
 
 ## Limits
 
+- The white of the ZB1 string lights is always warm, so they get a white mode instead of a color temperature. In an action, use `white: 255`, where the number is the brightness.
 - Colors and effects can't go under 10 % of the brightness. Whites go down to 1 %.
 - Following a screen, music mode and calibrated color profiles are not here. [lepro-wled](https://github.com/alexistb2904/lepro-wled) has them.
 
